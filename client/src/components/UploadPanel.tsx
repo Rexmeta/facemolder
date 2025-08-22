@@ -43,7 +43,7 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
       const uploadURL = result.successful[0].uploadURL;
       if (uploadURL) {
         console.log('Upload completed, URL:', uploadURL);
-        // Since we're now uploading to public directory, get public access URL
+        // Get a signed read URL for the uploaded image
         try {
           const response = await fetch('/api/objects/get-public-url', {
             method: 'POST',
@@ -55,14 +55,26 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
           
           if (response.ok) {
             const data = await response.json();
-            console.log('Public URL received:', data.publicUrl);
-            onImageUpload(data.publicUrl);
+            console.log('Signed read URL received:', data.publicUrl);
+            
+            // Test the signed URL
+            const testImg = new Image();
+            testImg.onload = () => {
+              console.log('Signed URL image loaded successfully');
+              onImageUpload(data.publicUrl);
+            };
+            testImg.onerror = (error) => {
+              console.error('Signed URL image failed to load:', error);
+              console.log('Trying original upload URL as fallback');
+              onImageUpload(uploadURL);
+            };
+            testImg.src = data.publicUrl;
           } else {
-            console.error('Failed to get public URL, using upload URL');
+            console.error('Failed to get signed URL, using upload URL');
             onImageUpload(uploadURL);
           }
         } catch (error) {
-          console.error('Error getting public URL:', error);
+          console.error('Error getting signed URL:', error);
           onImageUpload(uploadURL);
         }
       }

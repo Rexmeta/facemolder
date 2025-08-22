@@ -120,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get public URL for uploaded image
+  // Get signed read URL for uploaded image
   app.post("/api/objects/get-public-url", async (req, res) => {
     try {
       const { uploadUrl } = z.object({ uploadUrl: z.string().url() }).parse(req.body);
@@ -135,17 +135,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bucketName = pathParts[1];
       const objectName = pathParts.slice(2).join('/');
       
-      // For public objects, construct the public URL path
-      const publicUrl = `/public-objects/${objectName}`;
+      console.log(`Getting signed read URL for: ${bucketName}/${objectName}`);
       
-      console.log(`Generated public URL: ${publicUrl}`);
+      // Generate a signed URL for reading the object
+      const publicUrl = await signObjectURL({
+        bucketName,
+        objectName,
+        method: "GET",
+        ttlSec: 7200, // 2 hours
+      });
+      
+      console.log(`Generated signed read URL: ${publicUrl}`);
       res.json({ publicUrl, success: true });
     } catch (error) {
-      console.error("Error getting public URL:", error);
+      console.error("Error getting signed read URL:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid request data", details: error.errors });
       }
-      res.status(500).json({ error: "Failed to get public URL" });
+      res.status(500).json({ error: "Failed to get signed read URL" });
     }
   });
 
