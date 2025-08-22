@@ -5,6 +5,46 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { auValuesSchema } from "@shared/schema";
 import { z } from "zod";
 
+// Import the signObjectURL function
+async function signObjectURL({
+  bucketName,
+  objectName,
+  method,
+  ttlSec,
+}: {
+  bucketName: string;
+  objectName: string;
+  method: "GET" | "PUT" | "DELETE" | "HEAD";
+  ttlSec: number;
+}): Promise<string> {
+  const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
+  const request = {
+    bucket_name: bucketName,
+    object_name: objectName,
+    method,
+    expires_at: new Date(Date.now() + ttlSec * 1000).toISOString(),
+  };
+  const response = await fetch(
+    `${REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(request),
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      `Failed to sign object URL, errorcode: ${response.status}, ` +
+        `make sure you're running on Replit`
+    );
+  }
+
+  const { signed_url: signedURL } = await response.json();
+  return signedURL;
+}
+
 const processExpressionSchema = z.object({
   imageUrl: z.string().url(),
   auValues: auValuesSchema,
@@ -61,20 +101,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Normalize object path for uploaded image
-  app.post("/api/objects/normalize-path", async (req, res) => {
+  // Get download URL for uploaded image
+  app.post("/api/objects/get-download-url", async (req, res) => {
     try {
-      const { imageUrl } = z.object({ imageUrl: z.string().url() }).parse(req.body);
+      const { uploadUrl } = z.object({ uploadUrl: z.string().url() }).parse(req.body);
       
-      const objectPath = objectStorageService.normalizeObjectEntityPath(imageUrl);
+      // Extract the object path from the upload URL
+      const url = new URL(uploadUrl);
+      const pathParts = url.pathname.split('/');
+      if (pathParts.length < 3) {
+        return res.status(400).json({ error: "Invalid upload URL format" });
+      }
       
-      res.json({ objectPath, success: true });
+      const bucketName = pathParts[1];
+      const objectName = pathParts.slice(2).join('/');
+      
+      console.log(`Getting download URL for: ${bucketName}/${objectName}`);
+      
+      // Generate a signed URL for reading the object
+      const downloadUrl = await signObjectURL({
+        bucketName,
+        objectName,
+        method: "GET",
+        ttlSec: 3600, // 1 hour
+      });
+      
+      res.json({ downloadUrl, success: true });
     } catch (error) {
-      console.error("Error normalizing path:", error);
+      console.error("Error getting download URL:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid request data", details: error.errors });
       }
-      res.status(500).json({ error: "Failed to normalize path" });
+      res.status(500).json({ error: "Failed to get download URL" });
     }
   });
 

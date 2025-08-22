@@ -42,9 +42,29 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
     if (result.successful && result.successful.length > 0) {
       const uploadURL = result.successful[0].uploadURL;
       if (uploadURL) {
-        // For now, use the Google Storage URL directly
-        // The browser can access it directly since it's a signed URL
-        onImageUpload(uploadURL);
+        console.log('Upload completed, URL:', uploadURL);
+        // Get a download URL from the server
+        try {
+          const response = await fetch('/api/objects/get-download-url', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ uploadUrl: uploadURL }),
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            console.log('Download URL received:', data.downloadUrl);
+            onImageUpload(data.downloadUrl);
+          } else {
+            console.error('Failed to get download URL, using upload URL');
+            onImageUpload(uploadURL);
+          }
+        } catch (error) {
+          console.error('Error getting download URL:', error);
+          onImageUpload(uploadURL);
+        }
       }
     }
   };
