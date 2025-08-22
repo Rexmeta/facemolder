@@ -44,6 +44,9 @@ export class MemStorage implements IStorage {
       ...insertImage, 
       id,
       createdAt: new Date(),
+      userId: insertImage.userId || null,
+      processedImagePath: insertImage.processedImagePath || null,
+      presetUsed: insertImage.presetUsed || null,
     };
     this.images.set(id, image);
     return image;

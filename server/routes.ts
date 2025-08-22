@@ -14,6 +14,11 @@ const downloadImageSchema = z.object({
   imageUrl: z.string().url(),
 });
 
+const setAclSchema = z.object({
+  imageUrl: z.string().url(),
+  visibility: z.enum(['public', 'private']),
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   const objectStorageService = new ObjectStorageService();
 
@@ -42,6 +47,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Set ACL policy for uploaded image
+  app.post("/api/objects/set-acl", async (req, res) => {
+    try {
+      const { imageUrl, visibility } = setAclSchema.parse(req.body);
+      
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        imageUrl,
+        {
+          owner: 'public', // For now, set as public owner
+          visibility: visibility,
+        }
+      );
+      
+      res.json({ objectPath, success: true });
+    } catch (error) {
+      console.error("Error setting ACL policy:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to set ACL policy" });
+    }
+  });
+
   // Process expression with MagicFace
   app.post("/api/process-expression", async (req, res) => {
     try {
@@ -61,9 +89,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // 3. Upload the processed image to object storage
       // 4. Return the processed image URL
       
-      // For demonstration, we'll return a mock processed image URL
+      // For demonstration, we'll return the original image as processed
       // In production, replace this with actual MagicFace integration
-      const processedImageUrl = `/objects/processed/${Date.now()}.png`;
+      const normalizedPath = objectStorageService.normalizeObjectEntityPath(imageUrl);
+      const processedImageUrl = normalizedPath;
       
       res.json({ 
         processedImageUrl,

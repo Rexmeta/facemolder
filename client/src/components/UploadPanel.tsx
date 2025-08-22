@@ -38,11 +38,34 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
     };
   };
 
-  const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    if (result.successful.length > 0) {
+  const handleUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
       const uploadURL = result.successful[0].uploadURL;
       if (uploadURL) {
-        onImageUpload(uploadURL);
+        // Set ACL policy for the uploaded image
+        try {
+          const aclResponse = await fetch('/api/objects/set-acl', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              imageUrl: uploadURL,
+              visibility: 'public'
+            }),
+          });
+          
+          if (aclResponse.ok) {
+            const aclResult = await aclResponse.json();
+            // Use the normalized object path for display
+            onImageUpload(aclResult.objectPath);
+          } else {
+            onImageUpload(uploadURL);
+          }
+        } catch (error) {
+          console.error('Error setting ACL policy:', error);
+          onImageUpload(uploadURL); // Still proceed even if ACL setting fails
+        }
       }
     }
   };
