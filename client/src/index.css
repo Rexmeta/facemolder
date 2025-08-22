@@ -1,0 +1,141 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(222, 84%, 5%); /* #0F172A */
+  --foreground: hsl(200, 6.67%, 91.18%);
+  --card: hsl(215, 25%, 11.76%); /* #1E293B */
+  --card-foreground: hsl(200, 6.67%, 91.18%);
+  --popover: hsl(222, 84%, 5%);
+  --popover-foreground: hsl(200, 6.67%, 91.18%);
+  --primary: hsl(239, 84%, 67%); /* #6366F1 */
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(249, 69%, 59%); /* #8B5CF6 */
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(210, 25%, 7.84%);
+  --muted-foreground: hsl(210, 3.39%, 46.27%);
+  --accent: hsl(215, 25%, 11.76%);
+  --accent-foreground: hsl(200, 6.67%, 91.18%);
+  --destructive: hsl(356, 90.56%, 54.31%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(215, 14.29%, 20.39%);
+  --input: hsl(215, 14.29%, 20.39%);
+  --ring: hsl(239, 84%, 67%);
+  --chart-1: hsl(239, 84%, 67%);
+  --chart-2: hsl(159, 100%, 36.08%);
+  --chart-3: hsl(42, 92.83%, 56.27%);
+  --chart-4: hsl(147, 78.50%, 41.96%);
+  --chart-5: hsl(341, 75.20%, 50.98%);
+  --sidebar: hsl(215, 25%, 11.76%);
+  --sidebar-foreground: hsl(200, 6.67%, 91.18%);
+  --sidebar-primary: hsl(239, 84%, 67%);
+  --sidebar-primary-foreground: hsl(0, 0%, 100%);
+  --sidebar-accent: hsl(215, 25%, 11.76%);
+  --sidebar-accent-foreground: hsl(200, 6.67%, 91.18%);
+  --sidebar-border: hsl(215, 14.29%, 20.39%);
+  --sidebar-ring: hsl(239, 84%, 67%);
+  --font-sans: 'Inter', sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: 'Fira Code', monospace;
+  --radius: 0.5rem;
+  
+  /* Custom properties for MagicFace theme */
+  --surface: hsl(215, 25%, 11.76%); /* #1E293B */
+}
+
+.dark {
+  --background: hsl(222, 84%, 5%);
+  --foreground: hsl(200, 6.67%, 91.18%);
+  --card: hsl(215, 25%, 11.76%);
+  --card-foreground: hsl(200, 6.67%, 91.18%);
+  --popover: hsl(222, 84%, 5%);
+  --popover-foreground: hsl(200, 6.67%, 91.18%);
+  --primary: hsl(239, 84%, 67%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(249, 69%, 59%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(210, 25%, 7.84%);
+  --muted-foreground: hsl(210, 3.39%, 46.27%);
+  --accent: hsl(215, 25%, 11.76%);
+  --accent-foreground: hsl(200, 6.67%, 91.18%);
+  --destructive: hsl(356, 90.56%, 54.31%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(215, 14.29%, 20.39%);
+  --input: hsl(215, 14.29%, 20.39%);
+  --ring: hsl(239, 84%, 67%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Custom utility classes */
+.bg-surface {
+  background-color: var(--surface);
+}
+
+.text-primary {
+  color: var(--primary);
+}
+
+.text-secondary {
+  color: var(--secondary);
+}
+
+/* Custom slider styles */
+.au-slider {
+  background: linear-gradient(to right, hsl(215, 14.29%, 20.39%) 0%, hsl(215, 14.29%, 20.39%) 50%, hsl(239, 84%, 67%) 50%, hsl(239, 84%, 67%) 100%);
+}
+
+.au-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  background: hsl(239, 84%, 67%);
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 8px hsla(239, 84%, 67%, 0.3);
+  transition: all 0.2s ease;
+}
+
+.au-slider::-webkit-slider-thumb:hover {
+  background: hsl(237, 78%, 61%);
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px hsla(239, 84%, 67%, 0.5);
+}
+
+.au-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: hsl(239, 84%, 67%);
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 8px hsla(239, 84%, 67%, 0.3);
+}
+
+/* Preset button hover effects */
+.preset-btn.active {
+  background: hsla(239, 84%, 67%, 0.2);
+  border-color: hsl(239, 84%, 67%);
+}
+
+/* Loading animation */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.loading {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

@@ -1,0 +1,143 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { auValuesSchema } from "@shared/schema";
+import { z } from "zod";
+
+const processExpressionSchema = z.object({
+  imageUrl: z.string().url(),
+  auValues: auValuesSchema,
+});
+
+const downloadImageSchema = z.object({
+  imageUrl: z.string().url(),
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  const objectStorageService = new ObjectStorageService();
+
+  // Serve private objects (uploaded images)
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error accessing object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Get upload URL for image
+  app.post("/api/objects/upload", async (req, res) => {
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  // Process expression with MagicFace
+  app.post("/api/process-expression", async (req, res) => {
+    try {
+      const { imageUrl, auValues } = processExpressionSchema.parse(req.body);
+      
+      // TODO: Integrate with actual MagicFace API
+      // For now, we'll simulate the API call
+      console.log('Processing expression with AU values:', auValues);
+      console.log('Original image URL:', imageUrl);
+      
+      // Simulate processing time
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // In a real implementation, this would:
+      // 1. Download the original image from imageUrl
+      // 2. Call MagicFace API with the image and AU values
+      // 3. Upload the processed image to object storage
+      // 4. Return the processed image URL
+      
+      // For demonstration, we'll return a mock processed image URL
+      // In production, replace this with actual MagicFace integration
+      const processedImageUrl = `/objects/processed/${Date.now()}.png`;
+      
+      res.json({ 
+        processedImageUrl,
+        processingTime: 2.3,
+        success: true 
+      });
+    } catch (error) {
+      console.error("Error processing expression:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to process expression" });
+    }
+  });
+
+  // Download processed image in high resolution
+  app.post("/api/download-image", async (req, res) => {
+    try {
+      const { imageUrl } = downloadImageSchema.parse(req.body);
+      
+      // TODO: In a real implementation, this would:
+      // 1. Fetch the high-resolution version of the processed image
+      // 2. Return it as a blob for download
+      
+      // For demonstration, we'll return a placeholder response
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Content-Disposition', 'attachment; filename="magicface_export.png"');
+      
+      // Return a 1x1 transparent PNG as placeholder
+      const placeholderPNG = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        'base64'
+      );
+      
+      res.send(placeholderPNG);
+    } catch (error) {
+      console.error("Error downloading image:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to download image" });
+    }
+  });
+
+  // Save processed image metadata
+  app.post("/api/images", async (req, res) => {
+    try {
+      const imageData = {
+        userId: null, // For now, not implementing user auth
+        originalImagePath: req.body.originalImagePath,
+        processedImagePath: req.body.processedImagePath,
+        auValues: req.body.auValues,
+        presetUsed: req.body.presetUsed || null,
+      };
+      
+      const savedImage = await storage.createImage(imageData);
+      res.json(savedImage);
+    } catch (error) {
+      console.error("Error saving image:", error);
+      res.status(500).json({ error: "Failed to save image" });
+    }
+  });
+
+  // Get user's image history
+  app.get("/api/images", async (req, res) => {
+    try {
+      const images = await storage.getUserImages(null); // For now, not implementing user auth
+      res.json(images);
+    } catch (error) {
+      console.error("Error fetching images:", error);
+      res.status(500).json({ error: "Failed to fetch images" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
