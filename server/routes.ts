@@ -90,10 +90,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get upload URL for image
+  // Get upload URL for image - use public directory for face images
   app.post("/api/objects/upload", async (req, res) => {
     try {
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      // Generate a unique filename for the public directory
+      const objectId = require('crypto').randomUUID();
+      const publicPaths = objectStorageService.getPublicObjectSearchPaths();
+      const publicPath = publicPaths[0]; // Use first public path
+      const fullPath = `${publicPath}/face-uploads/${objectId}`;
+      
+      // Parse the path to get bucket and object name
+      const pathParts = fullPath.split('/');
+      const bucketName = pathParts[1];
+      const objectName = pathParts.slice(2).join('/');
+      
+      console.log(`Creating public upload URL for: ${bucketName}/${objectName}`);
+      
+      const uploadURL = await signObjectURL({
+        bucketName,
+        objectName,
+        method: "PUT",
+        ttlSec: 900, // 15 minutes
+      });
+      
       res.json({ uploadURL });
     } catch (error) {
       console.error("Error getting upload URL:", error);
@@ -101,8 +120,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get download URL for uploaded image
-  app.post("/api/objects/get-download-url", async (req, res) => {
+  // Get public URL for uploaded image
+  app.post("/api/objects/get-public-url", async (req, res) => {
     try {
       const { uploadUrl } = z.object({ uploadUrl: z.string().url() }).parse(req.body);
       
@@ -116,24 +135,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bucketName = pathParts[1];
       const objectName = pathParts.slice(2).join('/');
       
-      console.log(`Getting download URL for: ${bucketName}/${objectName}`);
+      // For public objects, construct the public URL path
+      const publicUrl = `/public-objects/${objectName}`;
       
-      // Generate a signed URL for reading the object
-      const downloadUrl = await signObjectURL({
-        bucketName,
-        objectName,
-        method: "GET",
-        ttlSec: 3600, // 1 hour
-      });
-      
-      console.log(`Generated download URL: ${downloadUrl}`);
-      res.json({ downloadUrl, success: true });
+      console.log(`Generated public URL: ${publicUrl}`);
+      res.json({ publicUrl, success: true });
     } catch (error) {
-      console.error("Error getting download URL:", error);
+      console.error("Error getting public URL:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid request data", details: error.errors });
       }
-      res.status(500).json({ error: "Failed to get download URL" });
+      res.status(500).json({ error: "Failed to get public URL" });
+    }
+  });
+
+  // Serve public objects
+  app.get("/public-objects/:filePath(*)", async (req, res) => {
+    const filePath = req.params.filePath;
+    try {
+      const file = await objectStorageService.searchPublicObject(filePath);
+      if (!file) {
+        return res.status(404).json({ error: "File not found" });
+      }
+      objectStorageService.downloadObject(file, res);
+    } catch (error) {
+      console.error("Error searching for public object:", error);
+      return res.status(500).json({ error: "Internal server error" });
     }
   });
 

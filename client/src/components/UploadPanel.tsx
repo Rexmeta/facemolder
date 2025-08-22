@@ -43,9 +43,9 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
       const uploadURL = result.successful[0].uploadURL;
       if (uploadURL) {
         console.log('Upload completed, URL:', uploadURL);
-        // Get a download URL from the server
+        // Since we're now uploading to public directory, get public access URL
         try {
-          const response = await fetch('/api/objects/get-download-url', {
+          const response = await fetch('/api/objects/get-public-url', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -55,26 +55,14 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
           
           if (response.ok) {
             const data = await response.json();
-            console.log('Download URL received:', data.downloadUrl);
-            
-            // Test if the image URL is accessible
-            const testImg = new Image();
-            testImg.onload = () => {
-              console.log('Image loaded successfully');
-              onImageUpload(data.downloadUrl);
-            };
-            testImg.onerror = (error) => {
-              console.error('Image failed to load:', error);
-              console.log('Trying with upload URL instead');
-              onImageUpload(uploadURL);
-            };
-            testImg.src = data.downloadUrl;
+            console.log('Public URL received:', data.publicUrl);
+            onImageUpload(data.publicUrl);
           } else {
-            console.error('Failed to get download URL, using upload URL');
+            console.error('Failed to get public URL, using upload URL');
             onImageUpload(uploadURL);
           }
         } catch (error) {
-          console.error('Error getting download URL:', error);
+          console.error('Error getting public URL:', error);
           onImageUpload(uploadURL);
         }
       }
