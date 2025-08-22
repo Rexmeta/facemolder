@@ -99,8 +99,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // For demonstration, we'll return the original image as processed
       // In production, replace this with actual MagicFace integration
-      const normalizedPath = objectStorageService.normalizeObjectEntityPath(imageUrl);
-      const processedImageUrl = normalizedPath;
+      // Use the original image URL directly for now
+      const processedImageUrl = imageUrl;
       
       res.json({ 
         processedImageUrl,

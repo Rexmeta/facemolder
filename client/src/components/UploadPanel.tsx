@@ -42,27 +42,9 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
     if (result.successful && result.successful.length > 0) {
       const uploadURL = result.successful[0].uploadURL;
       if (uploadURL) {
-        // Convert Google Storage URL to our object path
-        try {
-          const response = await fetch('/api/objects/normalize-path', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ imageUrl: uploadURL }),
-          });
-          
-          if (response.ok) {
-            const result = await response.json();
-            onImageUpload(result.objectPath);
-          } else {
-            // Fallback: use the upload URL directly
-            onImageUpload(uploadURL);
-          }
-        } catch (error) {
-          console.error('Error normalizing path:', error);
-          onImageUpload(uploadURL);
-        }
+        // For now, use the Google Storage URL directly
+        // The browser can access it directly since it's a signed URL
+        onImageUpload(uploadURL);
       }
     }
   };
