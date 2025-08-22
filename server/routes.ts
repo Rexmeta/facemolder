@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { randomUUID } from "crypto";
 import { storage } from "./storage";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { auValuesSchema } from "@shared/schema";
@@ -94,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/objects/upload", async (req, res) => {
     try {
       // Generate a unique filename for the public directory
-      const objectId = require('crypto').randomUUID();
+      const objectId = randomUUID();
       const publicPaths = objectStorageService.getPublicObjectSearchPaths();
       const publicPath = publicPaths[0]; // Use first public path
       const fullPath = `${publicPath}/face-uploads/${objectId}`;
