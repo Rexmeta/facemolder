@@ -56,7 +56,19 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
           if (response.ok) {
             const data = await response.json();
             console.log('Download URL received:', data.downloadUrl);
-            onImageUpload(data.downloadUrl);
+            
+            // Test if the image URL is accessible
+            const testImg = new Image();
+            testImg.onload = () => {
+              console.log('Image loaded successfully');
+              onImageUpload(data.downloadUrl);
+            };
+            testImg.onerror = (error) => {
+              console.error('Image failed to load:', error);
+              console.log('Trying with upload URL instead');
+              onImageUpload(uploadURL);
+            };
+            testImg.src = data.downloadUrl;
           } else {
             console.error('Failed to get download URL, using upload URL');
             onImageUpload(uploadURL);
@@ -124,6 +136,13 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
                 alt="Uploaded face" 
                 className="w-full h-48 object-cover rounded-lg"
                 data-testid="img-uploaded"
+                onError={(e) => {
+                  console.error('Image display error:', e);
+                  console.log('Failed image URL:', uploadedImage);
+                }}
+                onLoad={() => {
+                  console.log('Image displayed successfully:', uploadedImage);
+                }}
               />
               <Button
                 onClick={handleRemoveImage}

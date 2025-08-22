@@ -126,6 +126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ttlSec: 3600, // 1 hour
       });
       
+      console.log(`Generated download URL: ${downloadUrl}`);
       res.json({ downloadUrl, success: true });
     } catch (error) {
       console.error("Error getting download URL:", error);
