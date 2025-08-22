@@ -42,29 +42,26 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
     if (result.successful && result.successful.length > 0) {
       const uploadURL = result.successful[0].uploadURL;
       if (uploadURL) {
-        // Set ACL policy for the uploaded image
+        // Convert Google Storage URL to our object path
         try {
-          const aclResponse = await fetch('/api/objects/set-acl', {
+          const response = await fetch('/api/objects/normalize-path', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-              imageUrl: uploadURL,
-              visibility: 'public'
-            }),
+            body: JSON.stringify({ imageUrl: uploadURL }),
           });
           
-          if (aclResponse.ok) {
-            const aclResult = await aclResponse.json();
-            // Use the normalized object path for display
-            onImageUpload(aclResult.objectPath);
+          if (response.ok) {
+            const result = await response.json();
+            onImageUpload(result.objectPath);
           } else {
+            // Fallback: use the upload URL directly
             onImageUpload(uploadURL);
           }
         } catch (error) {
-          console.error('Error setting ACL policy:', error);
-          onImageUpload(uploadURL); // Still proceed even if ACL setting fails
+          console.error('Error normalizing path:', error);
+          onImageUpload(uploadURL);
         }
       }
     }

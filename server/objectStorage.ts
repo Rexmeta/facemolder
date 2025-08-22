@@ -167,17 +167,32 @@ export class ObjectStorageService {
 
     const entityId = parts.slice(1).join("/");
     let entityDir = this.getPrivateObjectDir();
+    
+    // Remove leading slash if present
+    if (entityDir.startsWith('/')) {
+      entityDir = entityDir.slice(1);
+    }
+    
     if (!entityDir.endsWith("/")) {
       entityDir = `${entityDir}/`;
     }
-    const objectEntityPath = `${entityDir}${entityId}`;
-    const { bucketName, objectName } = parseObjectPath(objectEntityPath);
+    
+    // Construct full object path
+    const fullObjectPath = `${entityDir}${entityId}`;
+    console.log(`Looking for object at path: ${fullObjectPath}`);
+    
+    const { bucketName, objectName } = parseObjectPath(`/${fullObjectPath}`);
+    console.log(`Bucket: ${bucketName}, Object: ${objectName}`);
+    
     const bucket = objectStorageClient.bucket(bucketName);
     const objectFile = bucket.file(objectName);
     const [exists] = await objectFile.exists();
+    
     if (!exists) {
+      console.log(`Object does not exist: ${bucketName}/${objectName}`);
       throw new ObjectNotFoundError();
     }
+    
     return objectFile;
   }
 
@@ -192,18 +207,30 @@ export class ObjectStorageService {
     const url = new URL(rawPath);
     const rawObjectPath = url.pathname;
   
-    let objectEntityDir = this.getPrivateObjectDir();
-    if (!objectEntityDir.endsWith("/")) {
-      objectEntityDir = `${objectEntityDir}/`;
+    // Extract bucket and object name
+    const pathParts = rawObjectPath.split('/');
+    if (pathParts.length < 3) {
+      return rawPath;
     }
-  
-    if (!rawObjectPath.startsWith(objectEntityDir)) {
-      return rawObjectPath;
+    
+    // Skip empty first element and bucket name
+    const objectPath = pathParts.slice(2).join('/');
+    
+    // Check if it's in the private directory structure
+    let privateDir = this.getPrivateObjectDir();
+    if (privateDir.startsWith('/')) {
+      privateDir = privateDir.slice(1);
     }
-  
-    // Extract the entity ID from the path
-    const entityId = rawObjectPath.slice(objectEntityDir.length);
-    return `/objects/${entityId}`;
+    if (!privateDir.endsWith('/')) {
+      privateDir += '/';
+    }
+    
+    if (objectPath.startsWith(privateDir)) {
+      const entityId = objectPath.slice(privateDir.length);
+      return `/objects/${entityId}`;
+    }
+    
+    return `/objects/${objectPath}`;
   }
 
   // Tries to set the ACL policy for the object entity and return the normalized path.

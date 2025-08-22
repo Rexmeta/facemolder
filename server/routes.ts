@@ -22,11 +22,25 @@ const setAclSchema = z.object({
 export async function registerRoutes(app: Express): Promise<Server> {
   const objectStorageService = new ObjectStorageService();
 
-  // Serve private objects (uploaded images)
+  // Serve private objects (uploaded images) - simplified without ACL check
   app.get("/objects/:objectPath(*)", async (req, res) => {
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
-      objectStorageService.downloadObject(objectFile, res);
+      // Get file metadata and stream directly without ACL check for now
+      const [metadata] = await objectFile.getMetadata();
+      res.set({
+        "Content-Type": metadata.contentType || "application/octet-stream",
+        "Content-Length": metadata.size,
+        "Cache-Control": "public, max-age=3600",
+      });
+      const stream = objectFile.createReadStream();
+      stream.on("error", (err) => {
+        console.error("Stream error:", err);
+        if (!res.headersSent) {
+          res.status(500).json({ error: "Error streaming file" });
+        }
+      });
+      stream.pipe(res);
     } catch (error) {
       console.error("Error accessing object:", error);
       if (error instanceof ObjectNotFoundError) {
@@ -47,26 +61,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Set ACL policy for uploaded image
-  app.post("/api/objects/set-acl", async (req, res) => {
+  // Normalize object path for uploaded image
+  app.post("/api/objects/normalize-path", async (req, res) => {
     try {
-      const { imageUrl, visibility } = setAclSchema.parse(req.body);
+      const { imageUrl } = z.object({ imageUrl: z.string().url() }).parse(req.body);
       
-      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
-        imageUrl,
-        {
-          owner: 'public', // For now, set as public owner
-          visibility: visibility,
-        }
-      );
+      const objectPath = objectStorageService.normalizeObjectEntityPath(imageUrl);
       
       res.json({ objectPath, success: true });
     } catch (error) {
-      console.error("Error setting ACL policy:", error);
+      console.error("Error normalizing path:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid request data", details: error.errors });
       }
-      res.status(500).json({ error: "Failed to set ACL policy" });
+      res.status(500).json({ error: "Failed to normalize path" });
     }
   });
 
