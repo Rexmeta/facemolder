@@ -134,7 +134,7 @@ export default function UploadPanel({ onImageUpload, onPresetApply, onReset, onR
               <img 
                 src={uploadedImage} 
                 alt="Uploaded face" 
-                className="w-full h-48 object-cover rounded-lg"
+                className="w-full h-96 object-cover rounded-lg"
                 data-testid="img-uploaded"
                 onError={(e) => {
                   console.error('Image display error:', e);
