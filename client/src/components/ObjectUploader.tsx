@@ -94,6 +94,10 @@ export function ObjectUploader({
         onRequestClose={() => setShowModal(false)}
         proudlyDisplayPoweredByUppy={false}
         theme="dark"
+        target="body"
+        style={{
+          zIndex: 9999,
+        }}
       />
     </div>
   );

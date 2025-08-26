@@ -139,3 +139,20 @@
 .loading {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* Uppy modal z-index fix to prevent UI overlap */
+.uppy-DashboardModal {
+  z-index: 9999 !important;
+}
+
+.uppy-Dashboard {
+  z-index: 9999 !important;
+}
+
+.uppy-DashboardModal-overlay {
+  z-index: 9998 !important;
+}
+
+.uppy-DashboardModal-inner {
+  z-index: 9999 !important;
+}
